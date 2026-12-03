@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#10151e">
+  <title>Moon Sweepers — Lunar Operations</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <header class="topbar"><div class="brand">MOON <b>SWEEPERS</b><small> LUNAR OPERATIONS</small></div><div class="money" id="money">$0</div><div class="status" id="energy">SUIT 100%</div></header>
+    <section class="left-panel"><div class="label">ACTIVE TOOL</div><strong id="tool-name">Toothbrush</strong><div class="meter"><i id="dust-meter"></i></div><small id="dust-count">Dust 0 / 30</small><div class="label spacer">LOCAL SECTOR</div><strong id="sector-name">Landing Site</strong><div class="meter blue"><i id="sector-meter"></i></div><small id="sector-count">0% cleaned</small></section>
+    <div id="crosshair">＋</div><div id="prompt"></div><div id="toast" aria-live="polite"></div>
+    <nav class="actions"><button data-panel="shop">SHOP <kbd>1</kbd></button><button data-panel="upgrades">UPGRADES <kbd>2</kbd></button><button data-panel="map">MAP <kbd>M</kbd></button><button data-panel="build">BUILD <kbd>3</kbd></button><button data-panel="stats">STATS <kbd>Tab</kbd></button></nav>
+    <aside id="panel" class="panel hidden"><button id="panel-close" class="close">×</button><div id="panel-content"></div></aside>
+    <div id="start-screen" class="overlay"><div class="title-card"><div class="eyebrow">A LUNAR CLEANUP SIMULATION</div><h1>MOON<br><span>SWEEPERS</span></h1><p>Clean the landing zone. Recover lunar dust. Deliver it to the depot.</p><button id="start-button" class="primary">START SHIFT</button><button id="resume-button" class="secondary">CONTINUE SAVED SHIFT</button><div class="controls">WASD move · Mouse look · LMB clean · E interact · Space jump · ESC release mouse</div><small class="note">Three.js 3D · Progress saved locally · Original multiplayer server not configured</small></div></div>
+    <div class="mobile-controls"><div id="stick" class="stick"><span></span></div><button id="mobile-clean">CLEAN</button><button id="mobile-use">USE</button></div>
+    <footer>North Station sector · Local time <span id="clock">DAY</span></footer>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

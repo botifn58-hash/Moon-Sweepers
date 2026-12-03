@@ -1,0 +1,2 @@
+import * as THREE from 'three';
+export class Physics{constructor(world){this.world=world;this.obstacles=[];}height(x,z){return this.world.height(x,z);}resolve(pos){pos.x=THREE.MathUtils.clamp(pos.x,-105,105);pos.z=THREE.MathUtils.clamp(pos.z,-105,105);for(const obj of this.world.scene.children){if(!obj.userData.obstacle)continue;const dx=pos.x-obj.position.x,dz=pos.z-obj.position.z,d=Math.hypot(dx,dz),min=.55+obj.scale.x*.7;if(d<min&&d>0){pos.x=obj.position.x+dx/d*min;pos.z=obj.position.z+dz/d*min;}}}}

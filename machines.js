@@ -1,0 +1,6 @@
+import * as THREE from 'three';
+export class MachineNetwork{constructor(scene,state,world,economy,building){this.scene=scene;this.state=state;this.world=world;this.economy=economy;this.building=building;this.energy=100;this.sand=0;this.blocks=0;this.clock=0;}
+ restore(){for(const b of this.state.buildings||[]){if(b.kind==='robot')continue;}}
+ update(dt){this.clock+=dt;const solar=(this.state.buildings||[]).filter(b=>b.kind==='solar').length;this.energy=Math.min(100,Math.max(0,this.energy+(solar*.7-.06)*dt));if(this.energy>3){for(const b of this.state.buildings||[]){if(b.kind==='packager'&&this.state.dust>2){this.state.dust-=dt*.15;this.energy-=dt*.2;}if(b.kind==='pressure'&&this.state.dust>1){this.state.dust-=dt*.1;this.sand+=dt*.12;this.energy-=dt*.25;}if(b.kind==='stone'&&this.sand>1){this.sand-=dt*.08;this.blocks+=dt*.05;this.energy-=dt*.2;}}}}
+ nearest(pos){const b=(this.state.buildings||[]).find(x=>Math.hypot(x.x-pos.x,x.z-pos.z)<4);return b||null;}
+ interact(b){if(b.kind==='catcher'){const n=this.robotsCount||0;return `Capsule catcher online · ${n} capsules`; }if(b.kind==='packager')return `Packager status · dust ${this.state.dust.toFixed(1)}`;if(b.kind==='solar')return `Solar grid · ${this.energy.toFixed(0)}% power`;return `${b.kind} · machine network active`;}}

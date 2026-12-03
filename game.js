@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import { createCamera } from './camera.js';
+import { LunarWorld } from './world.js';
+import { Player } from './player.js';
+import { CleaningSystem } from './cleaning.js';
+import { Tools } from './tools.js';
+import { Economy } from './economy.js';
+import { Stations } from './stations.js';
+import { Depot } from './depot.js';
+import { BuildingSystem } from './building.js';
+import { Robots } from './robots.js';
+import { Joonas } from './joonas.js';
+import { MachineNetwork } from './machines.js';
+import { UpgradeSystem } from './upgrades.js';
+import { MissionSystem } from './missions.js';
+import { SectorMap } from './map.js';
+import { Physics } from './physics.js';
+import { AudioSystem } from './audio.js';
+import { UI } from './ui.js';
+import { Multiplayer } from './multiplayer.js';
+import { SaveGame } from './save.js';
+import { Vehicles } from './vehicles.js';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d18);scene.fog=new THREE.Fog(0x080d18,90,280);
+const camera=createCamera();
+const state={money:0,dust:0,capacity:30,tool:'toothbrush',ownedTools:['toothbrush'],upgrades:{},cleaned:[],discoveries:[],time:0,totalCleaned:0,totalEarned:0,totalSpent:0,delivered:0,buildings:[],activeVehicle:null};
+const save=new SaveGame(state);save.load();
+const world=new LunarWorld(scene,state);
+const physics=new Physics(world);
+const economy=new Economy(state,save);
+const tools=new Tools(scene,state,economy);
+const player=new Player(camera,canvas,physics);
+const stations=new Stations(scene,world);
+const depot=new Depot(scene,stations,economy,state);
+const cleaning=new CleaningSystem(scene,camera,world,state,tools,player);
+const building=new BuildingSystem(scene,state,economy,world);
+const robots=new Robots(scene,world,state,economy);
+const joonas=new Joonas(scene,world,state,economy,robots);
+const machines=new MachineNetwork(scene,state,world,economy,building);
+const vehicles=new Vehicles(scene,state,economy,world,player);
+const upgrades=new UpgradeSystem(state,economy);
+const missions=new MissionSystem(state,economy);
+const sectorMap=new SectorMap(world,state,economy);
+const audio=new AudioSystem();
+const multiplayer=new Multiplayer();
+const ui=new UI(state,economy,tools,upgrades,building,sectorMap,missions,vehicles,save,audio);
+world.build();stations.build();depot.build();tools.equip(state.tool);robots.restore();joonas.restore();building.restore();machines.restore();vehicles.restore();
+
+scene.add(new THREE.HemisphereLight(0xb9c9df,0x443b32,1.15));
+const sun=new THREE.DirectionalLight(0xffe6c6,2.2);sun.position.set(-65,100,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const ambientStars=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xc9e5ff,size:.35}));const starPos=[];for(let i=0;i<650;i++)starPos.push((Math.random()-.5)*500,60+Math.random()*180,(Math.random()-.5)*500);ambientStars.geometry.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(ambientStars);
+
+const start=document.querySelector('#start-screen');
+document.querySelector('#start-button').onclick=()=>{start.classList.add('hidden');player.lock();audio.enable();};
+document.querySelector('#resume-button').onclick=()=>{start.classList.add('hidden');player.lock();audio.enable();};
+canvas.addEventListener('click',()=>{if(!start.classList.contains('hidden'))return;if(!ui.isOpen)player.lock();});
+document.querySelector('#panel-close').onclick=()=>ui.close();
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>ui.open(b.dataset.panel));
+document.querySelector('#mobile-clean').addEventListener('touchstart',e=>{e.preventDefault();cleaning.setActive(true);});document.querySelector('#mobile-clean').addEventListener('touchend',()=>cleaning.setActive(false));
+document.querySelector('#mobile-use').onclick=()=>interact();
+function interact(){const near=stations.nearest(player.position);if(near&&near.distance<8){if(near.type==='depot'){const amount=depot.deliver();ui.toast(amount?`Delivery complete: +$${amount.toFixed(2)}`:'No lunar dust to deliver');}else{stations.travel(near.name,player);ui.toast(`Station: ${near.name}`);}return;}const machine=machines.nearest(player.position);if(machine){ui.toast(machines.interact(machine));return;}if(state.dust>=state.capacity)ui.toast('Dust container full — deliver it at a depot.');else ui.toast('No nearby station or machine.');}
+function onKey(e){if(e.repeat)return;const k=e.key.toLowerCase();if(k==='e'||k==='f')interact();if(k==='m')ui.open('map');if(k==='1')ui.open('shop');if(k==='2')ui.open('upgrades');if(k==='3')ui.open('build');if(k==='tab'){e.preventDefault();ui.open('stats');}if(k==='q')tools.next();if(k==='n')player.toggleLamp(scene);if(k==='b')player.toggleBoots();if(k==='r'){stations.travel('North Station',player);ui.toast('Returned to North Station');}if(k==='escape'&&ui.isOpen)ui.close();if(k==='g'){const s=sectorMap.scan(player.position);ui.toast(s?`Sector scanned: ${s.name} · +$${s.reward}`:'Sector already surveyed');}}
+window.addEventListener('keydown',onKey);
+const clockEl=document.querySelector('#clock');let previous=performance.now(),autosave=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.05);previous=now;state.time+=dt;player.update(dt);cleaning.update(dt,player.position);robots.update(dt);joonas.update(dt);machines.update(dt);vehicles.update(dt);building.update(dt,player);sectorMap.update(player.position);depot.update(dt);world.update(dt,state.time,sun);economy.update(dt);ui.update(player,cleaning,sectorMap,robots,joonas,machines);clockEl.textContent=world.dayPhase(state.time).toUpperCase();autosave+=dt;if(autosave>15){save.save();autosave=0;}renderer.render(scene,camera);}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('beforeunload',()=>save.save());
+export {scene,state};

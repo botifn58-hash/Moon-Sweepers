@@ -1,0 +1,7 @@
+import * as THREE from 'three';
+export const VEHICLES=[{id:'push',name:'Push Sweeper',price:850,speed:7,width:2.4,capacity:180},{id:'vacuum',name:'Vacuum Rover',price:3200,speed:10,width:4,capacity:500},{id:'mega',name:'Mega Vacuum Rover',price:11000,speed:12,width:7,capacity:1500}];
+export class Vehicles{constructor(scene,state,economy,world,player){this.scene=scene;this.state=state;this.economy=economy;this.world=world;this.player=player;this.owned=[];this.models=[];this.driving=null;}restore(){for(const id of this.state.vehicles||[])this.create(id);}
+ create(id){const d=VEHICLES.find(v=>v.id===id);if(!d)return;const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,1.6),new THREE.MeshStandardMaterial({color:id==='mega'?0x6683a3:0x8da3a0,metalness:.4,roughness:.45}));body.position.y=.7;body.castShadow=true;g.add(body);for(const x of [-.8,.8])for(const z of [-.65,.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.18,12),new THREE.MeshStandardMaterial({color:0x20272c}));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.35,z);g.add(wheel);}g.position.set(4,.05,12+this.models.length*3);this.scene.add(g);this.models.push(g);this.owned.push(d);}
+ buy(id){const d=VEHICLES.find(v=>v.id===id);if(!d||this.owned.some(x=>x.id===id)||!this.economy.spend(d.price))return false;this.state.vehicles=[...(this.state.vehicles||[]),id];this.create(id);return true;}
+ update(dt){if(this.driving){this.player.speed=this.driving.speed;}}
+}

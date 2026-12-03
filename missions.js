@@ -1,0 +1,3 @@
+export class MissionSystem{constructor(state,economy){this.state=state;this.economy=economy;this.list=[{id:'first-dust',name:'First collection',done:()=>state.delivered>0,reward:150},{id:'survey',name:'Surveyor',done:()=>state.discoveries?.length>=4,reward:300},{id:'cleaner',name:'A clean start',done:()=>state.totalCleaned>100,reward:100}];this.claimed=state.claimedMissions||[];}
+ available(){return this.list.map(x=>({...x,complete:x.done(),claimed:this.claimed.includes(x.id)}));}
+ claim(id){const m=this.list.find(x=>x.id===id);if(!m||!m.done()||this.claimed.includes(id))return false;this.claimed.push(id);this.state.claimedMissions=this.claimed;this.economy.earn(m.reward);return true;}}

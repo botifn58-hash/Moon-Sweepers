@@ -1,0 +1,3 @@
+export class UpgradeSystem{constructor(state,economy){this.state=state;this.economy=economy;this.items=[{id:'brush',name:'Brush motor',desc:'Improves cleaning speed by 15% per level.',price:220,max:5},{id:'capacity',name:'Dust canister',desc:'Adds 30 units of carrying capacity per level.',price:180,max:6},{id:'sale',name:'Refinery contract',desc:'Raises lunar dust sale value.',price:350,max:5},{id:'mobility',name:'Suit mobility',desc:'Improves walking and jump response.',price:280,max:4}];}
+ level(id){return this.state.upgrades[id]?.level||0;}
+ buy(id){const u=this.items.find(x=>x.id===id),lv=this.level(id);if(!u||lv>=u.max||!this.economy.spend(u.price*(lv+1)))return false;this.state.upgrades[id]={level:lv+1};if(id==='capacity')this.state.capacity+=30;return true;}}

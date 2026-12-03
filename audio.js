@@ -1,0 +1,3 @@
+export class AudioSystem{constructor(){this.ctx=null;this.master=null;this.last=0;}enable(){if(!this.ctx){this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=.12;this.master.connect(this.ctx.destination);}this.ctx.resume();}
+ tone(freq=220,duration=.08,type='sine'){if(!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.08,this.ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.ctx.currentTime+duration);o.connect(g);g.connect(this.master);o.start();o.stop(this.ctx.currentTime+duration);}
+ clean(){const n=performance.now();if(n-this.last>180){this.tone(130+Math.random()*50,.05,'triangle');this.last=n;}}}
